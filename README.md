@@ -74,6 +74,12 @@ omarchy plugin remove io.github.labrat-0.omafade
 
 Removing it leaves every window as it was. Run `omarchy-shell io.github.labrat-0.omafade clear` first if you want all windows solid again, and switch off "Borderless everywhere" if it is on. The only file OmaFade writes is `~/.local/state/omafade/guard.json`; delete that folder too if you like.
 
+## Shader
+
+The popup's dot backdrop is `shaders/aurora.frag`, compiled to `shaders/aurora.frag.qsb` with Qt's
+`qsb` 6.12.1. How it is built, how to verify it (`tools/check-shader.sh`), and its origin and
+licence are in [`shaders/BUILD.md`](shaders/BUILD.md).
+
 ## Requirements
 
 Omarchy 4.x on Hyprland 0.55 or later. The state helper uses the system `python3` (standard library only), which Omarchy ships.
