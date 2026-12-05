@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.labrat-0.omafade",
+  "name": "OmaFade",
+  "version": "1.0.0",
+  "author": "mick 'labrat' donahue",
+  "license": "MIT",
+  "description": "Window transparency from the bar, with a guard that keeps video solid and a one-switch borderless mode.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "OmaFade",
+    "description": "Slider for the focused window's transparency. Videos always stay solid.",
+    "category": "Appearance",
+    "allowMultiple": false,
+    "defaultSection": "center",
+    "defaults": {
+      "step": 5,
+      "minimum": 15
+    },
+    "schema": [
+      {
+        "key": "step",
+        "type": "integer",
+        "label": "Scroll step (percent)",
+        "min": 1,
+        "max": 25,
+        "step": 1,
+        "defaultValue": 5
+      },
+      {
+        "key": "minimum",
+        "type": "integer",
+        "label": "Minimum opacity (percent)",
+        "description": "The slider and scroll wheel stop here so a window cannot disappear.",
+        "min": 5,
+        "max": 80,
+        "step": 1,
+        "defaultValue": 15
+      }
+    ]
+  }
+}
