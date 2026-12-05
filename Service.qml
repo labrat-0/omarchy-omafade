@@ -69,6 +69,12 @@ Item {
   property bool stateWritable: true
   property bool stateDirty: false
   property var levels: ({})
+  // "All windows" also sets this: a window that opens afterwards starts at
+  // this level (0 = off). Windows open when OmaFade starts are left alone,
+  // and video windows stay solid as always.
+  property int defaultLevel: 0
+  property var knownAddresses: ({})
+  property bool knownSeeded: false
   property bool targetIsVideo: false
   readonly property var videoClassPattern: /^(mpv|vlc|org\.videolan\.vlc|celluloid|io\.github\.celluloid_player\.celluloid|haruna|org\.kde\.haruna|totem|org\.gnome\.totem|org\.gnome\.showtime|smplayer|mplayer|kodi|stremio|freetube|jellyfinmediaplayer|com\.github\.iwalton3\.jellyfin-media-player|plexmediaplayer|mpc-qt|io\.github\.mpc_qt\.mpc-qt|org\.kde\.dragonplayer|discord|vesktop|webcord|legcord|equibop)$/i
   readonly property var videoSitePattern: /(youtube|netflix|twitch|primevideo|disneyplus|hulu|vimeo|crunchyroll|plex|jellyfin|tubi|peacocktv|paramountplus|discord|twitter)\.|(^|[-.])x\.com__/i
@@ -176,6 +182,8 @@ Item {
     }
     videoAddresses = videos
     levels = kept
+    var dl = data ? Number(data.defaultLevel) : 0
+    defaultLevel = isFinite(dl) && dl >= 15 && dl <= 100 ? Math.round(dl) : 0
     if (data && data.globalBorderless === true) {
       globalBorderless = true
       applyGlobalBorder()
@@ -185,7 +193,7 @@ Item {
   }
 
   function saveGuard() {
-    var text = JSON.stringify({ videos: videoAddresses, levels: levels, globalBorderless: globalBorderless })
+    var text = JSON.stringify({ videos: videoAddresses, levels: levels, globalBorderless: globalBorderless, defaultLevel: defaultLevel })
     if (text === lastSaved || !guardLoaded) return
     if (!stateWritable || !homeOk || stateHelper === "" || text.length > stateLimit) return
     // One helper at a time; a change that lands mid-write is sent when it
@@ -211,7 +219,8 @@ Item {
       propCall(addr, "opacity_inactive_override", "true"),
       propCall(addr, "opacity_fullscreen", "1"),
       propCall(addr, "opacity_fullscreen_override", "true"),
-      propCall(addr, "opaque", "true")
+      propCall(addr, "opaque", "true"),
+      propCall(addr, "no_blur", "unset")
     ]
   }
 
@@ -235,19 +244,28 @@ Item {
     var next = ({})
     var present = ({})
     var lines = ["do"]
+    var remembered = Object.assign({}, levels)
+    var known = ({})
     for (var i = 0; i < clients.length; i++) {
       var addr = hexAddress(clients[i].address)
       if (!addr) continue
       present[addr] = true
+      known[addr] = true
+      var isNew = knownSeeded && !knownAddresses[addr]
       if (isVideoClient(clients[i])) {
         next[addr] = true
         lines = lines.concat(protectLines(addr))
       } else if (videoAddresses[addr]) {
-        lines = lines.concat(levelLines(addr, levels[addr] !== undefined ? levels[addr] : 100, false))
+        lines = lines.concat(levelLines(addr, remembered[addr] !== undefined ? remembered[addr] : 100, false))
+      } else if (isNew && defaultLevel > 0 && remembered[addr] === undefined) {
+        remembered[addr] = defaultLevel
+        lines = lines.concat(levelLines(addr, defaultLevel, false))
       }
     }
+    knownAddresses = known
+    knownSeeded = true
     var kept = ({})
-    for (var key in levels) if (present[key]) kept[key] = levels[key]
+    for (var key in remembered) if (present[key]) kept[key] = remembered[key]
     levels = kept
     videoAddresses = next
     saveGuard()
@@ -470,7 +488,8 @@ Item {
       propCall(addr, "opacity_inactive_override", "false"),
       propCall(addr, "opacity_fullscreen", "1"),
       propCall(addr, "opacity_fullscreen_override", "false"),
-      propCall(addr, "opaque", "false")
+      propCall(addr, "opaque", "false"),
+      propCall(addr, "no_blur", "unset")
     ]
     var amount = (Math.max(0, Math.min(100, percent)) / 100).toFixed(2)
     return [
@@ -480,7 +499,11 @@ Item {
       propCall(addr, "opacity_inactive_override", "true"),
       propCall(addr, "opacity_fullscreen", amount),
       propCall(addr, "opacity_fullscreen_override", "true"),
-      propCall(addr, "opaque", forceOpaque ? "true" : "false")
+      propCall(addr, "opaque", forceOpaque ? "true" : "false"),
+      // See-through means see-through: with Omarchy's animations on, blur
+      // returns and would smear the desktop behind the window into a solid
+      // look. A solid window keeps the theme's blur.
+      propCall(addr, "no_blur", forceOpaque ? "unset" : "true")
     ]
   }
 
@@ -613,6 +636,7 @@ Item {
     opaque = false
     generation += 1
     pendingLevel = -1
+    defaultLevel = next >= 100 ? 0 : next
     enqueue(scriptFor(list, next, false))
     // Borderless travels with the level, so "All windows" copies both.
     enqueue(["do"].concat(borderLines(list, borderless), ["end"]).join("\n"))
@@ -627,6 +651,8 @@ Item {
     borderless = false
     generation += 1
     pendingLevel = -1
+    defaultLevel = 0
+    saveGuard()
     enqueue(scriptFor(list, 100, false))
     enqueue(["do"].concat(borderLines(list, false), ["end"]).join("\n"))
     return String(list.length)
@@ -641,6 +667,7 @@ Item {
       opaque: opaque,
       borderless: borderless,
       globalBorderless: globalBorderless,
+      defaultLevel: defaultLevel,
       video: targetIsVideo,
       videos: Object.keys(videoAddresses).length,
       windows: windowList().length,
@@ -654,6 +681,19 @@ Item {
 
   function nudgeFromIpc(direction) {
     return nudgeBy(direction, configuredInt("step", 5, 1, 25), configuredInt("minimum", 15, 5, 80))
+  }
+
+  function setDefaultLevel(percent) {
+    var text = String(percent || "").trim()
+    if (text === "off" || text === "0" || text === "100") defaultLevel = 0
+    else {
+      var n = Number(text)
+      if (!isFinite(n)) return "usage: newwindows <15-100|off>"
+      defaultLevel = clamp(n, configuredInt("minimum", 15, 5, 80))
+      if (defaultLevel >= 100) defaultLevel = 0
+    }
+    saveGuard()
+    return defaultLevel > 0 ? String(defaultLevel) : "off"
   }
 
   function allFromIpc(percent) {
@@ -672,6 +712,8 @@ Item {
     function reset(): string { return root.resetWindow() }
     function all(percent: string): string { return root.allFromIpc(percent) }
     function clear(): string { return root.resetAll() }
+    // The level new windows start at, without touching open ones: 15-100, or off.
+    function newwindows(percent: string): string { return root.setDefaultLevel(percent) }
   }
 
   Timer {
