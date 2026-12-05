@@ -34,7 +34,13 @@ Item {
   property int generation: 0
   property bool readAgain: false
   property int pendingLevel: -1
+  // Pending Hyprland writes. Bounded: past maxQueue the oldest is dropped,
+  // and everything waiting is sent as one `hyprctl eval` when the previous one
+  // finishes, so a slow compositor sees one batch instead of a backlog. Each
+  // entry is a self-contained `do ... end` block of idempotent set_prop calls,
+  // so running them in order in one script gives the same result.
   property var writeQueue: []
+  readonly property int maxQueue: 32
   property bool writing: false
 
   // Video windows are never made transparent. The guard pins them solid and
@@ -499,6 +505,7 @@ Item {
     if (!script) return
     var next = writeQueue.slice()
     next.push(script)
+    if (next.length > maxQueue) next = next.slice(next.length - maxQueue)
     writeQueue = next
     pump()
   }
@@ -506,8 +513,8 @@ Item {
   function pump() {
     if (writing || writeQueue.length === 0) return
     writing = true
-    var script = writeQueue[0]
-    writeQueue = writeQueue.slice(1)
+    var script = writeQueue.join("\n")
+    writeQueue = []
     evalProc.command = ["hyprctl", "eval", script]
     evalProc.running = true
   }
@@ -788,5 +795,56 @@ Item {
         root.lastError = ""
       root.pump()
     }
+  }
+
+  // Every process this service starts has a deadline: SIGTERM at `budget`
+  // seconds, SIGKILL three seconds later, and three seconds after that the
+  // service stops waiting and runs `abandoned()` so its queue moves on. A
+  // stalled compositor call therefore cannot hold later requests forever.
+  component ProcWatch: Timer {
+    id: watch
+    required property var proc
+    property string label: ""
+    property int budget: 5
+    property int ticks: 0
+    signal abandoned()
+    interval: 1000
+    repeat: true
+    running: proc.running
+    onRunningChanged: ticks = 0
+    onTriggered: {
+      ticks += 1
+      if (ticks === budget) {
+        root.lastError = label + " timed out"
+        proc.signal(15)
+      } else if (ticks === budget + 3) {
+        proc.signal(9)
+      } else if (ticks >= budget + 6) {
+        proc.running = false
+        watch.abandoned()
+      }
+    }
+  }
+
+  ProcWatch {
+    proc: evalProc
+    label: "hyprctl eval"
+    onAbandoned: { root.writing = false; root.pump() }
+  }
+  ProcWatch { proc: readProc; label: "hyprctl getprop" }
+  ProcWatch { proc: guardProc; label: "hyprctl clients" }
+  ProcWatch { proc: seedProc; label: "hyprctl activewindow" }
+  ProcWatch { proc: reloadProc; label: "hyprctl reload" }
+  ProcWatch {
+    proc: loadProc
+    label: "state helper"
+    budget: 10
+    onAbandoned: { root.stateWritable = false; if (!root.guardLoaded) root.loadGuard("") }
+  }
+  ProcWatch {
+    proc: saveProc
+    label: "state helper"
+    budget: 10
+    onAbandoned: { saveProc.stdinEnabled = true; root.stateWritable = false; root.stateDirty = false }
   }
 }
