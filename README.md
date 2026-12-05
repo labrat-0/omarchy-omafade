@@ -23,7 +23,7 @@ Hyprland 0.55 and later store transparency as a per-window property (`opacity` p
 omarchy plugin add https://github.com/labrat-0/omarchy-omafade.git --enable
 ```
 
-The lens appears in the centre of the bar. To move it, use the bar editor or `omarchy bar`.
+The lens appears in the center of the bar. To move it, use the bar editor or `omarchy bar`.
 
 ## Gestures
 
@@ -64,7 +64,7 @@ omarchy-shell io.github.labrat-0.omafade clear
 
 ## Looks best with Dot Matrice
 
-The popup sits on a soft dot grid that brightens and parts under your pointer. On its own it uses your theme's foreground colour. With the [Dot Matrice](https://github.com/labrat-0/omarchy-dot-matrice-theme) theme and its [live wallpaper](https://github.com/labrat-0/omarchy-dot-matrice), the popup picks up the same dot colour as your desktop.
+The popup sits on a soft dot grid that brightens and parts under your pointer. On its own it uses your theme's foreground color. With the [Dot Matrice](https://github.com/labrat-0/omarchy-dot-matrice-theme) theme and its [live wallpaper](https://github.com/labrat-0/omarchy-dot-matrice), the popup picks up the same dot color as your desktop.
 
 ## Remove
 
@@ -78,7 +78,7 @@ Removing it leaves every window as it was. Run `omarchy-shell io.github.labrat-0
 
 The popup's dot backdrop is `shaders/aurora.frag`, compiled to `shaders/aurora.frag.qsb` with Qt's
 `qsb` 6.12.1. How it is built, how to verify it (`tools/check-shader.sh`), and its origin and
-licence are in [`shaders/BUILD.md`](shaders/BUILD.md).
+license are in [`shaders/BUILD.md`](shaders/BUILD.md).
 
 ## Requirements
 
