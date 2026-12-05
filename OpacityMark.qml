@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Opacity lens: a ring with the left half filled and the right half clear.
 // Drawn so it takes the bar color and stays a solid mark at bar size.
@@ -7,7 +8,7 @@ Item {
   id: root
 
   property real iconSize: Style.font.body
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
 
   width: iconSize
   height: iconSize

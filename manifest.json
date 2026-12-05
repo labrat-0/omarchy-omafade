@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.labrat-0.omafade",
   "name": "OmaFade",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "mick 'labrat' donahue",
   "license": "MIT",
   "description": "Window transparency from the bar, with a guard that keeps video solid and a one-switch borderless mode.",
@@ -19,7 +19,7 @@
     "description": "Slider for the focused window's transparency. Videos always stay solid.",
     "category": "Appearance",
     "allowMultiple": false,
-    "defaultSection": "center",
+    "defaultSection": "centerEnd",
     "defaults": {
       "step": 5,
       "minimum": 15

@@ -1,12 +1,13 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Fat track and a full-height grab area. The stock panel slider is a hairline,
 // which is hard to hit inside the bar.
 Item {
   id: root
 
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
   property real value: 100
   property real minimum: 0
   property real maximum: 100
