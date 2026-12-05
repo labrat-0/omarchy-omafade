@@ -25,7 +25,9 @@ ShaderEffect {
   property real waves: 0
   // Bloom: once the pointer rests over the panel, nearby dots light up in colour.
   property real heat: 0
-  Behavior on heat { NumberAnimation { duration: Style.duration(field.heat < 0.5 ? 900 : 300); easing.type: Easing.OutCubic } }
+  // The cursor fades are the effect itself (dots settle back), cost nothing
+  // while the mouse is still, and so stay on even when Omarchy animations are off.
+  Behavior on heat { NumberAnimation { duration: field.heat < 0.5 ? 900 : 300; easing.type: Easing.OutCubic } }
   // While the Dot Matrice theme is active its wallpaper shares the chosen
   // dot colour here, so panels match the desktop; otherwise near-white.
   readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Commons.Color.foreground.hslLightness), 1)
@@ -61,5 +63,5 @@ ShaderEffect {
     onHoveredChanged: if (!hovered) { field.mouseK = 0; field.heat = 0 }
   }
   Timer { id: idle; interval: 700; onTriggered: { field.mouseK = 0; if (hover.hovered) field.heat = 1 } }
-  Behavior on mouseK { NumberAnimation { duration: Style.duration(field.mouseK > 0.5 ? 450 : 160); easing.type: Easing.OutCubic } }
+  Behavior on mouseK { NumberAnimation { duration: field.mouseK > 0.5 ? 450 : 160; easing.type: Easing.OutCubic } }
 }
