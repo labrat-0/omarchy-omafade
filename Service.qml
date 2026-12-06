@@ -637,9 +637,10 @@ Item {
     generation += 1
     pendingLevel = -1
     defaultLevel = next >= 100 ? 0 : next
+    // "All windows" sets the level only. Borders stay with the global
+    // borderless switch (or a window's own), so it never pins a border
+    // override on windows that would then ignore the global switch.
     enqueue(scriptFor(list, next, false))
-    // Borderless travels with the level, so "All windows" copies both.
-    enqueue(["do"].concat(borderLines(list, borderless), ["end"]).join("\n"))
     return String(list.length)
   }
 

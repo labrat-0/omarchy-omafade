@@ -32,7 +32,7 @@ The lens appears in the center of the bar. To move it, use the bar editor or `om
 - Click the lens for the number, the slider, presets, and apply-to-all.
 - Right-click resets the focused window to fully solid.
 - Middle-click the percent to force it opaque, the same idea as Super+Backspace, and keep the level underneath.
-- The Borderless switch in the popup hides the focused window's border. "All windows" copies both the level and the border to every window; Reset and "Reset all" bring borders back.
+- The Borderless switch in the popup hides the focused window's border. "All windows" sets only the level, never the border; Reset and "Reset all" bring borders back. To hide every border, use "Borderless everywhere".
 - "Borderless everywhere" drops Hyprland's border width to zero, so every window on every workspace loses its border, including ones opened later. It survives shell restarts and theme changes; switching it off reloads the Hyprland config to bring the theme's borders back.
 - The open popup follows focus: click into another window and it acts on that one.
 

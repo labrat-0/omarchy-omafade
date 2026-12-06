@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.labrat-0.omafade",
   "name": "OmaFade",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "mick 'labrat' donahue",
   "license": "MIT",
   "description": "Window transparency from the bar, with a guard that keeps video solid and a one-switch borderless mode.",
